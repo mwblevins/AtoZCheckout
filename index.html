@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parts Checkout MVP</title>
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="light"] {
+      --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+      --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+      --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+      --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem;
+      --color-bg:#f7f6f2; --color-surface:#f9f8f5; --color-surface-2:#fbfbf9; --color-surface-offset:#f3f0ec; --color-border:#d4d1ca; --color-divider:#dcd9d5;
+      --color-text:#28251d; --color-text-muted:#686761; --color-text-faint:#8f8d88; --color-text-inverse:#f9f8f4;
+      --color-primary:#01696f; --color-primary-hover:#0c4e54; --color-primary-highlight:#cedcd8;
+      --color-success:#437a22; --color-warning:#964219; --color-error:#a12c7b;
+      --radius-sm:0.375rem; --radius-md:0.5rem; --radius-lg:0.75rem; --radius-xl:1rem; --radius-full:9999px;
+      --shadow-sm:0 1px 2px oklch(0.2 0.01 80 / 0.06); --shadow-md:0 4px 12px oklch(0.2 0.01 80 / 0.08);
+      --font-body:'Satoshi', 'Inter', sans-serif; --font-display:'Satoshi', 'Inter', sans-serif;
+      --transition-interactive:180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-theme="dark"] {
+      --color-bg:#171614; --color-surface:#1c1b19; --color-surface-2:#201f1d; --color-surface-offset:#1d1c1a; --color-border:#393836; --color-divider:#262523;
+      --color-text:#e1dfda; --color-text-muted:#a8a59f; --color-text-faint:#7d7a74; --color-text-inverse:#2b2a28;
+      --color-primary:#4f98a3; --color-primary-hover:#227f8b; --color-primary-highlight:#313b3b;
+      --color-success:#6daa45; --color-warning:#bb653b; --color-error:#d163a7;
+      --shadow-sm:0 1px 2px oklch(0 0 0 / 0.2); --shadow-md:0 4px 12px oklch(0 0 0 / 0.3);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust:none; text-size-adjust:none; scroll-behavior:smooth; }
+    body { min-height:100dvh; line-height:1.5; font-family:var(--font-body); font-size:var(--text-base); color:var(--color-text); background:var(--color-bg); }
+    h1,h2,h3 { line-height:1.15; }
+    p { max-width:72ch; }
+    button,input,select,textarea { font:inherit; color:inherit; }
+    button { cursor:pointer; border:none; background:none; }
+    table { width:100%; border-collapse:collapse; }
+    a, button, input, select, textarea { transition: color var(--transition-interactive), background var(--transition-interactive), border-color var(--transition-interactive), box-shadow var(--transition-interactive), transform var(--transition-interactive); }
+    :focus-visible { outline:2px solid var(--color-primary); outline-offset:3px; border-radius:var(--radius-sm); }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border-width:0; }
+    [hidden] { display:none !important; }
+
+    .auth-shell { min-height:100dvh; display:grid; place-items:center; padding:var(--space-4); }
+    .auth-card, .card { background:var(--color-surface); border:1px solid color-mix(in oklab, var(--color-text) 12%, transparent); border-radius:var(--radius-xl); box-shadow:var(--shadow-sm); }
+    .auth-card { width:min(100%, 480px); overflow:hidden; }
+    .auth-top { padding:var(--space-6); border-bottom:1px solid var(--color-divider); background:linear-gradient(180deg, color-mix(in oklab, var(--color-primary) 6%, var(--color-surface)), var(--color-surface)); }
+    .auth-body { padding:var(--space-6); display:grid; gap:var(--space-4); }
+    .auth-note { color:var(--color-text-muted); font-size:var(--text-sm); }
+    .app-shell { max-width: 1320px; margin: 0 auto; padding: var(--space-4); display:grid; gap:var(--space-4); }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); padding:var(--space-4); background:var(--color-surface); border:1px solid color-mix(in oklab, var(--color-text) 12%, transparent); border-radius:var(--radius-xl); box-shadow:var(--shadow-sm); }
+    .brand { display:flex; align-items:center; gap:var(--space-3); }
+    .logo { width:40px; height:40px; color:var(--color-primary); }
+    .brand-name { font-size:var(--text-lg); font-weight:700; letter-spacing:-0.02em; }
+    .brand-sub { color:var(--color-text-muted); font-size:var(--text-sm); }
+    .toolbar { display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; }
+    .layout { display:grid; grid-template-columns: 1.2fr 1fr; gap:var(--space-4); }
+    .left-col, .right-col { display:grid; gap:var(--space-4); align-content:start; }
+    .card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:var(--space-4); padding:var(--space-4); border-bottom:1px solid var(--color-divider); }
+    .card-title { font-size:var(--text-lg); font-weight:700; letter-spacing:-0.02em; }
+    .card-copy { color:var(--color-text-muted); font-size:var(--text-sm); margin-top:var(--space-1); }
+    .card-body { padding:var(--space-4); }
+    .hero { display:grid; grid-template-columns:1.3fr 0.9fr; gap:var(--space-4); padding:var(--space-4); background:linear-gradient(180deg, color-mix(in oklab, var(--color-primary) 6%, var(--color-surface)), var(--color-surface)); }
+    .hero h1 { font-size:var(--text-xl); letter-spacing:-0.03em; }
+    .hero p { color:var(--color-text-muted); margin-top:var(--space-3); }
+    .hero-panel { background:var(--color-surface-2); border:1px solid color-mix(in oklab, var(--color-text) 10%, transparent); border-radius:calc(var(--radius-xl) - var(--space-1)); padding:var(--space-4); display:grid; gap:var(--space-3); align-content:start; }
+    .pill { display:inline-flex; align-items:center; gap:0.45rem; padding:0.4rem 0.75rem; border-radius:var(--radius-full); background:var(--color-primary-highlight); color:var(--color-primary); font-size:var(--text-xs); font-weight:700; text-transform:uppercase; letter-spacing:0.06em; }
+    .stats { display:grid; grid-template-columns: repeat(3, 1fr); gap:var(--space-3); }
+    .stat { background:var(--color-surface-2); border:1px solid color-mix(in oklab, var(--color-text) 10%, transparent); border-radius:var(--radius-lg); padding:var(--space-4); }
+    .stat-label { font-size:var(--text-xs); color:var(--color-text-muted); text-transform:uppercase; letter-spacing:0.06em; }
+    .stat-value { margin-top:var(--space-2); font-size:var(--text-xl); font-weight:700; font-variant-numeric: tabular-nums; }
+    .stat-note { margin-top:var(--space-1); color:var(--color-text-muted); font-size:var(--text-sm); }
+    .btn { min-height:44px; padding:0.75rem 1rem; border-radius:var(--radius-md); font-size:var(--text-sm); font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:0.5rem; }
+    .btn-primary { background:var(--color-primary); color:var(--color-text-inverse); }
+    .btn-primary:hover { background:var(--color-primary-hover); }
+    .btn-secondary { background:var(--color-surface-2); border:1px solid color-mix(in oklab, var(--color-text) 12%, transparent); }
+    .btn-secondary:hover { background:var(--color-surface-offset); }
+    .btn-icon { width:44px; min-width:44px; padding:0; border:1px solid color-mix(in oklab, var(--color-text) 12%, transparent); background:var(--color-surface-2); }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-3); }
+    .field { display:grid; gap:0.4rem; }
+    .field-full { grid-column:1/-1; }
+    label { font-size:var(--text-sm); font-weight:700; }
+    input, select, textarea { width:100%; min-height:44px; border-radius:var(--radius-md); border:1px solid color-mix(in oklab, var(--color-text) 14%, transparent); background:var(--color-surface-2); padding:0.8rem 0.9rem; }
+    textarea { min-height:96px; resize:vertical; }
+    .inline-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+    .table-wrap { overflow:auto; }
+    th, td { text-align:left; padding:0.9rem 0.75rem; border-bottom:1px solid var(--color-divider); font-size:var(--text-sm); vertical-align:top; }
+    th { color:var(--color-text-muted); font-weight:700; }
+    .status { display:inline-flex; align-items:center; gap:0.45rem; padding:0.32rem 0.65rem; border-radius:var(--radius-full); font-size:var(--text-xs); font-weight:700; letter-spacing:0.03em; }
+    .status::before { content:""; width:0.48rem; height:0.48rem; border-radius:999px; background:currentColor; }
+    .status-available { background:color-mix(in oklab, var(--color-success) 14%, transparent); color:var(--color-success); }
+    .status-out { background:color-mix(in oklab, var(--color-warning) 14%, transparent); color:var(--color-warning); }
+    .stack { display:grid; gap:var(--space-3); }
+    .activity { display:grid; gap:var(--space-3); }
+    .activity-item { padding:var(--space-3); border-radius:var(--radius-lg); background:var(--color-surface-2); border:1px solid color-mix(in oklab, var(--color-text) 10%, transparent); }
+    .activity-item strong { display:block; font-size:var(--text-sm); }
+    .activity-item span { color:var(--color-text-muted); font-size:var(--text-sm); }
+    .muted { color:var(--color-text-muted); }
+    .section-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center; }
+    .searchbar { display:flex; gap:var(--space-2); flex-wrap:wrap; }
+    .searchbar input, .searchbar select { flex:1 1 180px; }
+    .empty { padding:var(--space-6); border-radius:var(--radius-lg); background:var(--color-surface-2); color:var(--color-text-muted); text-align:center; }
+    .tiny { font-size:var(--text-xs); color:var(--color-text-muted); }
+    .message { padding:0.8rem 0.9rem; border-radius:var(--radius-md); font-size:var(--text-sm); }
+    .message-error { background:color-mix(in oklab, var(--color-error) 12%, transparent); color:var(--color-error); }
+    .message-success { background:color-mix(in oklab, var(--color-success) 12%, transparent); color:var(--color-success); }
+    .user-chip { display:inline-flex; align-items:center; gap:0.5rem; padding:0.45rem 0.8rem; border-radius:var(--radius-full); background:var(--color-surface-2); border:1px solid color-mix(in oklab, var(--color-text) 10%, transparent); font-size:var(--text-sm); }
+
+    @media (max-width: 980px) { .layout, .hero { grid-template-columns:1fr; } .stats { grid-template-columns:1fr; } }
+    @media (max-width: 640px) {
+      .app-shell { padding:var(--space-3); }
+      .topbar { align-items:flex-start; flex-direction:column; }
+      .form-grid { grid-template-columns:1fr; }
+      .card-head { flex-direction:column; }
+      th:nth-child(4), td:nth-child(4), th:nth-child(5), td:nth-child(5) { display:none; }
+      .auth-top, .auth-body { padding:var(--space-4); }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; } }
+  </style>
+</head>
+<body>
+  <a href="#main" class="sr-only">Skip to content</a>
+
+  <section id="authView" class="auth-shell">
+    <article class="auth-card">
+      <div class="auth-top">
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 48 48" fill="none" aria-label="PartsFlow logo" role="img">
+            <rect x="5" y="9" width="17" height="30" rx="6" stroke="currentColor" stroke-width="3"></rect>
+            <rect x="26" y="9" width="17" height="30" rx="6" stroke="currentColor" stroke-width="3"></rect>
+            <path d="M22 24h4" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+          <div>
+            <div class="brand-name">PartsFlow</div>
+            <div class="brand-sub">Basic authenticated MVP</div>
+          </div>
+        </div>
+      </div>
+      <div class="auth-body">
+        <div>
+          <h1 class="card-title">Sign in or create an account</h1>
+          <p class="auth-note">This demo uses lightweight browser-based authentication to gate the app UI. For a real deployment, replace this with Supabase Auth or Firebase Auth.</p>
+        </div>
+        <div id="authMessage" hidden></div>
+        <form id="authForm" class="form-grid">
+          <div class="field field-full">
+            <label for="authName">Full name</label>
+            <input id="authName" placeholder="Michael Blevins">
+          </div>
+          <div class="field field-full">
+            <label for="authEmail">Email</label>
+            <input id="authEmail" type="email" required placeholder="name@company.com">
+          </div>
+          <div class="field field-full">
+            <label for="authPassword">Password</label>
+            <input id="authPassword" type="password" required minlength="6" placeholder="At least 6 characters">
+          </div>
+          <div class="inline-actions field-full">
+            <button class="btn btn-primary" type="submit" data-mode="signin">Sign in</button>
+            <button class="btn btn-secondary" type="button" id="registerBtn">Create account</button>
+          </div>
+        </form>
+        <p class="tiny">Demo note: accounts are stored in the browser only for prototype testing.</p>
+      </div>
+    </article>
+  </section>
+
+  <div id="appView" class="app-shell" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 48 48" fill="none" aria-label="PartsFlow logo" role="img">
+          <rect x="5" y="9" width="17" height="30" rx="6" stroke="currentColor" stroke-width="3"></rect>
+          <rect x="26" y="9" width="17" height="30" rx="6" stroke="currentColor" stroke-width="3"></rect>
+          <path d="M22 24h4" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+        </svg>
+        <div>
+          <div class="brand-name">PartsFlow</div>
+          <div class="brand-sub">Simple custody tracking for shared inventory</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <span id="currentUserChip" class="user-chip"></span>
+        <button class="btn btn-secondary" id="seedDemo">Load demo data</button>
+        <button class="btn btn-icon" data-theme-toggle aria-label="Switch theme">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="btn btn-secondary" id="logoutBtn">Log out</button>
+      </div>
+    </header>
+
+    <main id="main" class="layout">
+      <section class="left-col">
+        <article class="card">
+          <div class="hero">
+            <div>
+              <span class="pill">Authenticated demo</span>
+              <h1>Track what went out, who took it, and when it came back.</h1>
+              <p>This prototype now gates access behind a basic login flow so you can validate the idea of signed-in users before moving to a real hosted auth provider.</p>
+            </div>
+            <aside class="hero-panel">
+              <strong>Current MVP scope</strong>
+              <p class="muted">Login gate, item tracking, borrower names, timestamps, status changes, search, and recent activity.</p>
+              <div class="inline-actions">
+                <button class="btn btn-primary" id="focusCheckout">Check out item</button>
+                <button class="btn btn-secondary" id="focusItems">Add item</button>
+              </div>
+            </aside>
+          </div>
+        </article>
+
+        <section class="stats">
+          <article class="stat"><div class="stat-label">Available</div><div class="stat-value" id="availableCount">0</div><div class="stat-note">Ready to issue</div></article>
+          <article class="stat"><div class="stat-label">Checked out</div><div class="stat-value" id="checkedOutCount">0</div><div class="stat-note">Currently assigned</div></article>
+          <article class="stat"><div class="stat-label">Transactions</div><div class="stat-value" id="transactionCount">0</div><div class="stat-note">Total activity logged</div></article>
+        </section>
+
+        <article class="card" id="itemsCard">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Inventory</h2>
+              <p class="card-copy">Add parts or tools and keep their current status visible.</p>
+            </div>
+            <div class="section-actions searchbar">
+              <input type="search" id="itemSearch" placeholder="Search item, category, holder" aria-label="Search inventory">
+              <select id="statusFilter" aria-label="Filter by status">
+                <option value="all">All statuses</option>
+                <option value="available">Available</option>
+                <option value="checked-out">Checked out</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-body stack">
+            <form id="itemForm" class="form-grid">
+              <div class="field"><label for="itemName">Item name</label><input id="itemName" required placeholder="Milwaukee Impact Driver"></div>
+              <div class="field"><label for="itemId">Item ID</label><input id="itemId" required placeholder="DRV-012"></div>
+              <div class="field"><label for="itemCategory">Category</label><input id="itemCategory" placeholder="Power tools"></div>
+              <div class="field"><label for="itemLocation">Location</label><input id="itemLocation" placeholder="Bay 3 / Shelf B"></div>
+              <div class="field field-full"><label for="itemNotes">Notes</label><input id="itemNotes" placeholder="Optional note or condition"></div>
+              <div class="inline-actions field-full"><button class="btn btn-primary" type="submit">Add item</button><span class="tiny">Tip: start with a few sample tools or serialized parts.</span></div>
+            </form>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Item</th><th>Status</th><th>Holder</th><th>Location</th><th>Actions</th></tr></thead>
+                <tbody id="itemsTableBody"></tbody>
+              </table>
+            </div>
+            <div id="itemsEmpty" class="empty" hidden>No items yet. Add your first tracked part or tool above.</div>
+          </div>
+        </article>
+      </section>
+
+      <aside class="right-col">
+        <article class="card" id="checkoutCard">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Check out / Check in</h2>
+              <p class="card-copy">Assign an available item or return one that is already out.</p>
+            </div>
+          </div>
+          <div class="card-body stack">
+            <form id="checkoutForm" class="form-grid">
+              <div class="field field-full"><label for="checkoutItem">Item</label><select id="checkoutItem" required></select></div>
+              <div class="field"><label for="borrowerName">Borrower</label><input id="borrowerName" required placeholder="Employee or borrower"></div>
+              <div class="field"><label for="dueBack">Expected return</label><input id="dueBack" type="datetime-local"></div>
+              <div class="field field-full"><label for="checkoutNotes">Notes</label><textarea id="checkoutNotes" placeholder="Optional note, job number, or condition"></textarea></div>
+              <div class="inline-actions field-full"><button class="btn btn-primary" type="submit">Check out item</button><button class="btn btn-secondary" type="button" id="checkInBtn">Check in selected item</button></div>
+            </form>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Recent activity</h2>
+              <p class="card-copy">Every status change is logged with a timestamp and acting user.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="activity" id="activityList"></div>
+            <div id="activityEmpty" class="empty" hidden>No transactions yet. Check an item out to begin the history log.</div>
+          </div>
+        </article>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const ACCOUNT_KEY = 'partsflow-demo-accounts';
+    const SESSION_KEY = 'partsflow-demo-session';
+
+    const state = { items: [], transactions: [], currentUser: null };
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      authView: $('authView'),
+      appView: $('appView'),
+      authMessage: $('authMessage'),
+      currentUserChip: $('currentUserChip'),
+      availableCount: $('availableCount'),
+      checkedOutCount: $('checkedOutCount'),
+      transactionCount: $('transactionCount'),
+      itemsTableBody: $('itemsTableBody'),
+      itemsEmpty: $('itemsEmpty'),
+      checkoutItem: $('checkoutItem'),
+      activityList: $('activityList'),
+      activityEmpty: $('activityEmpty'),
+      itemSearch: $('itemSearch'),
+      statusFilter: $('statusFilter')
+    };
+
+    const fmt = (date) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date));
+
+    function setThemeToggle() {
+      const t = document.querySelector('[data-theme-toggle]');
+      const r = document.documentElement;
+      let d = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      r.setAttribute('data-theme', d);
+      const renderIcon = () => {
+        t.setAttribute('aria-label', 'Switch to ' + (d === 'dark' ? 'light' : 'dark') + ' mode');
+        t.innerHTML = d === 'dark'
+          ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+          : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      };
+      renderIcon();
+      t.addEventListener('click', () => { d = d === 'dark' ? 'light' : 'dark'; r.setAttribute('data-theme', d); renderIcon(); });
+    }
+
+    function getAccounts() {
+      try { return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || '[]'); }
+      catch { return []; }
+    }
+
+    function setAccounts(accounts) {
+      localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accounts));
+    }
+
+    function setSession(user) {
+      state.currentUser = user;
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+      syncViews();
+    }
+
+    function clearSession() {
+      state.currentUser = null;
+      localStorage.removeItem(SESSION_KEY);
+      syncViews();
+    }
+
+    function restoreSession() {
+      try { state.currentUser = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }
+      catch { state.currentUser = null; }
+    }
+
+    function showAuthMessage(text, tone = 'error') {
+      els.authMessage.hidden = false;
+      els.authMessage.className = `message message-${tone}`;
+      els.authMessage.textContent = text;
+    }
+
+    function hideAuthMessage() {
+      els.authMessage.hidden = true;
+      els.authMessage.textContent = '';
+      els.authMessage.className = '';
+    }
+
+    function syncViews() {
+      const signedIn = !!state.currentUser;
+      els.authView.hidden = signedIn;
+      els.appView.hidden = !signedIn;
+      if (signedIn) {
+        els.currentUserChip.textContent = `${state.currentUser.name || state.currentUser.email}`;
+      }
+    }
+
+    function registerUser(name, email, password) {
+      const accounts = getAccounts();
+      if (accounts.some(acc => acc.email.toLowerCase() === email.toLowerCase())) {
+        throw new Error('An account with that email already exists.');
+      }
+      const account = { name: name || email.split('@')[0], email, password };
+      accounts.push(account);
+      setAccounts(accounts);
+      return account;
+    }
+
+    function signInUser(email, password) {
+      const account = getAccounts().find(acc => acc.email.toLowerCase() === email.toLowerCase() && acc.password === password);
+      if (!account) throw new Error('Invalid email or password.');
+      return account;
+    }
+
+    function addItem(item) { state.items.unshift(item); render(); }
+    function addTransaction(transaction) { state.transactions.unshift(transaction); }
+
+    function checkoutItem(itemId, borrower, dueBack, notes) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item || item.status === 'checked-out') return;
+      const now = new Date().toISOString();
+      item.status = 'checked-out';
+      item.holder = borrower;
+      item.checkedOutAt = now;
+      item.dueBack = dueBack || '';
+      item.notes = notes || item.notes;
+      addTransaction({ type: 'checkout', itemId: item.id, itemName: item.name, borrower, at: now, actor: state.currentUser?.email || 'Unknown', notes });
+      render();
+    }
+
+    function checkinItem(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item || item.status !== 'checked-out') return;
+      const now = new Date().toISOString();
+      addTransaction({ type: 'checkin', itemId: item.id, itemName: item.name, borrower: item.holder, at: now, actor: state.currentUser?.email || 'Unknown', notes: item.notes || '' });
+      item.status = 'available';
+      item.holder = '';
+      item.checkedOutAt = '';
+      item.dueBack = '';
+      render();
+    }
+
+    function statusMarkup(status) {
+      return status === 'checked-out'
+        ? '<span class="status status-out">Checked out</span>'
+        : '<span class="status status-available">Available</span>';
+    }
+
+    function filteredItems() {
+      const q = els.itemSearch.value.trim().toLowerCase();
+      const status = els.statusFilter.value;
+      return state.items.filter(item => {
+        const matchesStatus = status === 'all' || item.status === status;
+        const hay = [item.name, item.id, item.category, item.location, item.holder].join(' ').toLowerCase();
+        return matchesStatus && (!q || hay.includes(q));
+      });
+    }
+
+    function renderItems() {
+      const items = filteredItems();
+      els.itemsTableBody.innerHTML = items.map(item => `
+        <tr>
+          <td><strong>${item.name}</strong><br><span class="tiny">${item.id}${item.category ? ' · ' + item.category : ''}</span></td>
+          <td>${statusMarkup(item.status)}</td>
+          <td>${item.holder || '<span class="muted">—</span>'}</td>
+          <td>${item.location || '<span class="muted">—</span>'}</td>
+          <td><div class="inline-actions">${item.status === 'available' ? `<button class="btn btn-secondary quick-checkout" data-id="${item.id}">Select</button>` : `<button class="btn btn-secondary quick-checkin" data-id="${item.id}">Return</button>`}</div></td>
+        </tr>
+      `).join('');
+      els.itemsEmpty.hidden = items.length !== 0;
+      els.itemsTableBody.querySelectorAll('.quick-checkout').forEach(btn => btn.addEventListener('click', () => { els.checkoutItem.value = btn.dataset.id; $('borrowerName').focus(); }));
+      els.itemsTableBody.querySelectorAll('.quick-checkin').forEach(btn => btn.addEventListener('click', () => checkinItem(btn.dataset.id)));
+    }
+
+    function renderSelect() {
+      const options = state.items.map(item => `<option value="${item.id}">${item.name} (${item.id}) — ${item.status === 'available' ? 'Available' : 'Checked out to ' + item.holder}</option>`).join('');
+      els.checkoutItem.innerHTML = options || '<option value="">No items yet</option>';
+    }
+
+    function renderActivity() {
+      const list = state.transactions.slice(0, 8);
+      els.activityList.innerHTML = list.map(tx => `
+        <article class="activity-item">
+          <strong>${tx.type === 'checkout' ? 'Checked out' : 'Checked in'} · ${tx.itemName}</strong>
+          <span>${tx.borrower ? tx.borrower + ' · ' : ''}${fmt(tx.at)} · by ${tx.actor}</span>
+        </article>
+      `).join('');
+      els.activityEmpty.hidden = list.length !== 0;
+    }
+
+    function renderStats() {
+      els.availableCount.textContent = state.items.filter(i => i.status === 'available').length;
+      els.checkedOutCount.textContent = state.items.filter(i => i.status === 'checked-out').length;
+      els.transactionCount.textContent = state.transactions.length;
+    }
+
+    function render() {
+      renderStats();
+      renderItems();
+      renderSelect();
+      renderActivity();
+    }
+
+    $('authForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      hideAuthMessage();
+      const email = $('authEmail').value.trim();
+      const password = $('authPassword').value.trim();
+      try {
+        const user = signInUser(email, password);
+        setSession({ email: user.email, name: user.name });
+      } catch (err) {
+        showAuthMessage(err.message, 'error');
+      }
+    });
+
+    $('registerBtn').addEventListener('click', () => {
+      hideAuthMessage();
+      const name = $('authName').value.trim();
+      const email = $('authEmail').value.trim();
+      const password = $('authPassword').value.trim();
+      if (!email || !password || password.length < 6) {
+        showAuthMessage('Enter a valid email and a password with at least 6 characters.', 'error');
+        return;
+      }
+      try {
+        const user = registerUser(name, email, password);
+        setSession({ email: user.email, name: user.name });
+        showAuthMessage('Account created. You are now signed in.', 'success');
+      } catch (err) {
+        showAuthMessage(err.message, 'error');
+      }
+    });
+
+    $('logoutBtn').addEventListener('click', clearSession);
+
+    $('itemForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const item = { name: $('itemName').value.trim(), id: $('itemId').value.trim(), category: $('itemCategory').value.trim(), location: $('itemLocation').value.trim(), notes: $('itemNotes').value.trim(), holder: '', status: 'available', checkedOutAt: '', dueBack: '' };
+      if (!item.name || !item.id) return;
+      if (state.items.some(existing => existing.id.toLowerCase() === item.id.toLowerCase())) return alert('Item ID must be unique.');
+      addItem(item);
+      e.target.reset();
+      $('itemName').focus();
+    });
+
+    $('checkoutForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const itemId = $('checkoutItem').value;
+      const borrower = $('borrowerName').value.trim();
+      const dueBack = $('dueBack').value;
+      const notes = $('checkoutNotes').value.trim();
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      if (item.status !== 'available') return alert('That item is already checked out.');
+      checkoutItem(itemId, borrower, dueBack, notes);
+      e.target.reset();
+      renderSelect();
+    });
+
+    $('checkInBtn').addEventListener('click', () => {
+      const itemId = $('checkoutItem').value;
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      if (item.status !== 'checked-out') return alert('Select a checked-out item to return.');
+      checkinItem(itemId);
+    });
+
+    $('seedDemo').addEventListener('click', () => {
+      state.items = [
+        { name:'Impact Driver', id:'DRV-012', category:'Power Tools', location:'Bay 3', notes:'18V', holder:'', status:'available', checkedOutAt:'', dueBack:'' },
+        { name:'Torque Wrench', id:'TW-004', category:'Hand Tools', location:'Drawer 7', notes:'Calibration due next quarter', holder:'A. Carter', status:'checked-out', checkedOutAt:new Date(Date.now()-1000*60*60*20).toISOString(), dueBack:'' },
+        { name:'Hydraulic Hose Kit', id:'HK-117', category:'Field Repair', location:'Truck 2', notes:'', holder:'', status:'available', checkedOutAt:'', dueBack:'' }
+      ];
+      state.transactions = [
+        { type:'checkout', itemId:'TW-004', itemName:'Torque Wrench', borrower:'A. Carter', at:new Date(Date.now()-1000*60*60*20).toISOString(), actor:state.currentUser?.email || 'Unknown', notes:'' }
+      ];
+      render();
+    });
+
+    $('focusCheckout').addEventListener('click', () => $('checkoutCard').scrollIntoView({ behavior:'smooth', block:'start' }));
+    $('focusItems').addEventListener('click', () => $('itemsCard').scrollIntoView({ behavior:'smooth', block:'start' }));
+    els.itemSearch.addEventListener('input', renderItems);
+    els.statusFilter.addEventListener('change', renderItems);
+
+    restoreSession();
+    setThemeToggle();
+    syncViews();
+    render();
+  </script>
+</body>
+</html>
